@@ -1,5 +1,7 @@
 # Chart Rendering and Replay
 
+> 本项目基于 [ADOFAI.EditorTweaks.ChartRendering](https://github.com/adofaiex/ADOFAI.EditorTweaks.ChartRendering) 修改而来，在其「渲染谱面为视频」功能的基础上，主要新增了**按键录制与回放（Replay）**功能。
+
 《冰与火之舞》（A Dance of Fire and Ice）的 Mod：渲染谱面和录制回放。可以在编辑器中将谱面直接渲染为视频，使画面与音乐逐帧对齐，不受电脑实时运行时的卡顿影响；也能录制游玩时的按键输入与判定，之后回放或用回放渲染视频。
 
 部分功能移植自 sui 的 CheryTools AET Recorder，已获得作者同意。

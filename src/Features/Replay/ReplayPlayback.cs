@@ -57,9 +57,6 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
         private static readonly HashSet<int> keysDown = new HashSet<int>();
         private static readonly HashSet<int> keysUp = new HashSet<int>();
         private static bool anyKeyDown;
-        // Recorded key timestamps are relative to the replay's start floor; playback starts relative
-        // to its own start floor. This constant offset realigns the two timelines (ball/track unchanged).
-        private static double timeOffset;
 
         public static bool AllowGameToUpdateInput { get; private set; }
 
@@ -121,9 +118,11 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
             AllowGameToUpdateInput = false;
             NextCheckFailMiss = false;
             AllowAuto = false;
-            timeOffset = ComputeTimeOffset(replay.meta.startingFloorId, floorId);
             ReplayInputType.Instance.MarkUpdate();
 
+            // Key timestamps and the conductor/render clocks all use absolute song-position time.
+            // Starting from another floor only selects a suffix of the event streams; their timestamps
+            // must not be shifted by the floor entry-time difference a second time.
             List<(ReplayKeyEvent key, int floor)> keys = WithAbsoluteFloors(replay.keys, replay.meta.startingFloorId);
             keys.Sort((a, b) => a.key.t.CompareTo(b.key.t));
             keyEvents = new Queue<(ReplayKeyEvent, int)>(keys.Where(item => item.floor >= floorId));
@@ -167,7 +166,6 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
             keysDown.Clear();
             keysUp.Clear();
             anyKeyDown = false;
-            timeOffset = 0.0;
             NextCheckFailMiss = false;
             AllowAuto = false;
             AllowGameToUpdateInput = false;
@@ -187,7 +185,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
                 return;
             }
 
-            double songSeconds = ReplayTiming.SongSeconds + timeOffset;
+            double songSeconds = ReplayTiming.SongSeconds;
             UpdateReceiverStates(songSeconds);
 
             Dictionary<int, bool> lastStates = keyStates;
@@ -437,22 +435,6 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
         private static void SimulatedUpdate()
         {
             SimulatedUpdateMethod.Invoke(scrController.instance.playerOne, new object?[] { null });
-        }
-
-        private static double ComputeTimeOffset(int replayStartFloor, int playbackStartFloor)
-        {
-            if (replayStartFloor == playbackStartFloor)
-            {
-                return 0.0;
-            }
-            List<scrFloor>? floors = ADOBase.lm == null ? null : ADOBase.lm.listFloors;
-            if (floors == null
-                || replayStartFloor < 0 || replayStartFloor >= floors.Count
-                || playbackStartFloor < 0 || playbackStartFloor >= floors.Count)
-            {
-                return 0.0;
-            }
-            return floors[playbackStartFloor].entryTime - floors[replayStartFloor].entryTime;
         }
 
         private static List<(ReplayKeyEvent key, int floor)> WithAbsoluteFloors(List<ReplayKeyEvent> keys, int startingFloor)
