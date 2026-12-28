@@ -52,6 +52,9 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.ChartRendering
         // Shift between recorded replay key timestamps (DspToSongSeconds domain) and the render's
         // visual/song-position clock. Applied to both replay scheduling and the keyboard-sound mix.
         private double renderReplayClockOffset;
+        // Player input offset (seconds) baked into the calibrated visual clock; the captured music
+        // leads visuals by this much and is shifted later at the finalize stage for a 0-offset video.
+        private double renderAudioLeadSeconds;
 
         public ChartRenderSession(UnityModManager.ModEntry modEntry, ChartRenderConfiguration configuration, ChartRenderTask apiTask)
         {
@@ -615,9 +618,40 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.ChartRendering
             DetailText = Path.GetFileName(outputPath);
             backgroundOk = false;
 
-            // Optional: mix a simulated keyboard click into the captured audio before muxing. Only the
-            // replay-driven render path can do this, and any failure falls back to the original audio.
+            // The captured game audio runs on the real audio timeline, which leads the calibrated
+            // visual clock by the player's input offset. Shift the audio later by that offset so
+            // music beats line up with the ball, replay hits and keyboard clicks in the output.
             string muxAudioPath = capturedAudioPath;
+            if (Math.Abs(renderAudioLeadSeconds) > 0.0005 && !string.IsNullOrEmpty(capturedAudioPath))
+            {
+                string alignedAudioPath = Path.Combine(tempDirectory, "audio_aligned.wav");
+                bool alignedAudio = false;
+                string alignError = string.Empty;
+                yield return RunBackground(() =>
+                {
+                    alignedAudio = ChartRenderAudioAlignment.TryShiftFloatWav(
+                        capturedAudioPath, alignedAudioPath, renderAudioLeadSeconds, out alignError);
+                }, encoder, result, deleteTempOnCancel: true, onDone: ok => backgroundOk = ok);
+                if (!backgroundOk)
+                {
+                    Finish(onComplete, result);
+                    yield break;
+                }
+
+                if (alignedAudio)
+                {
+                    muxAudioPath = alignedAudioPath;
+                    WriteLog("Shifted captured audio by " + Number(renderAudioLeadSeconds * 1000.0)
+                        + " ms to match the zero-offset visual timeline.");
+                }
+                else
+                {
+                    WriteLog("Could not shift captured audio (" + alignError + "); muxing the original audio.");
+                }
+            }
+
+            // Optional: mix a simulated keyboard click into the aligned audio before muxing. Only the
+            // replay-driven render path can do this, and any failure falls back to the aligned/captured audio.
             bool replayRender = configuration.PlaybackMode == ChartRenderPlaybackMode.RestartWithoutAutoPlay;
             if (settings.ReplayKeyboardSoundEnabled && replayRender && ReplayPlayback.Loaded != null)
             {
@@ -626,7 +660,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.ChartRendering
                 yield return RunBackground(() =>
                 {
                     mixedKeyboardAudio = ReplayKeyboardAudio.MixIntoCapturedAudio(
-                        capturedAudioPath, keyboardAudioPath, renderStartSongPosition, renderReplayClockOffset, renderPitch);
+                        muxAudioPath, keyboardAudioPath, renderStartSongPosition, renderReplayClockOffset, renderPitch);
                 }, encoder, result, deleteTempOnCancel: true, onDone: ok => backgroundOk = ok);
                 if (!backgroundOk)
                 {
@@ -1022,6 +1056,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.ChartRendering
             renderStartSongPosition = startSongPosition;
             renderPitch = GetRenderPitch();
             renderReplayClockOffset = conductor == null ? 0.0 : ReplayTiming.ReplayClockOffset(conductor);
+            renderAudioLeadSeconds = GetInputOffsetSeconds();
             ChartRenderCompatibility.Begin(settings.ChartRenderFps, CapturesGameView);
 
             int inputOffsetMs = 0;
@@ -1042,6 +1077,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.ChartRendering
                 + " pitch=" + Number(GetRenderPitch())
                 + " addoffset=" + Number(addOffset)
                 + " replayClockOffset=" + Number(renderReplayClockOffset)
+                + " audioLeadMs=" + Number(renderAudioLeadSeconds * 1000.0)
                 + " audioSampleRate=" + (audioCapture == null ? -1 : audioCapture.SampleRate)
                 + " audioChannels=" + (audioCapture == null ? -1 : audioCapture.ChannelCount)
                 + " currentSeq=" + (ADOBase.controller == null ? -1 : ADOBase.controller.currentSeqID)
