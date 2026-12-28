@@ -3,7 +3,7 @@
   "DisplayName": "Chart Rendering and Replay",
   "Description": "渲染谱面和录制回放",
   "Author": "memsyslizi, 离殇i, TMname1",
-  "Version": "1.0.0",
+  "Version": "1.0.1",
   "ManagerVersion": "0.27.0",
   "Requirements": [],
   "AssemblyName": "ADOFAI.EditorTweaks.ChartRendering.Replay.dll",
