@@ -98,6 +98,8 @@ namespace ADOFAI.EditorTweaks.ChartRendering
         public string ReplayMode = ReplayOptions.ModePure;
         // Replay-render only: mix a simulated keyboard key-down click into the rendered audio.
         public bool ReplayKeyboardSoundEnabled;
+        // Volume (0-100) of the simulated keyboard clicks mixed into replay renders.
+        public int ReplayKeyboardSoundVolume = 100;
 
         public void OnGUI(UnityModManager.ModEntry modEntry) { WebUiSettingsView.Draw(this); }
         public void OnSaveGUI(UnityModManager.ModEntry modEntry) { Save(modEntry); }
@@ -190,6 +192,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering
             ReplaySaveDirectory = (ReplaySaveDirectory ?? string.Empty).Trim().Trim('"');
             ReplayFilePath = (ReplayFilePath ?? string.Empty).Trim().Trim('"');
             ReplayMode = ReplayOptions.NormalizeMode(ReplayMode);
+            ReplayKeyboardSoundVolume = Mathf.Clamp(ReplayKeyboardSoundVolume, 0, 100);
         }
 
         public void ResetAllDefaults(UnityModManager.ModEntry modEntry)
@@ -244,6 +247,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering
             ReplayFilePath = string.Empty;
             ReplayMode = ReplayOptions.ModePure;
             ReplayKeyboardSoundEnabled = false;
+            ReplayKeyboardSoundVolume = 100;
             Normalize();
         }
 

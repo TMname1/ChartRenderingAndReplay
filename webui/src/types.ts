@@ -72,6 +72,8 @@ export interface SettingsState {
   ReplayMode: string;
   // Replay-render only: mix a simulated keyboard key-down click into the rendered audio.
   ReplayKeyboardSoundEnabled: boolean;
+  // Volume (0-100) of the simulated keyboard clicks mixed into replay renders.
+  ReplayKeyboardSoundVolume: number;
 }
 
 export interface RenderProgress {

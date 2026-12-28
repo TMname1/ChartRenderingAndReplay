@@ -13,17 +13,18 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
     {
         private const string ResourceFolderName = "KeyboardSounds";
         private const int SourceSampleRate = 48000;
-        private const float BaseVolume = 0.75f;
+        public const float BaseVolume = 0.75f;
         private const int HeaderScanBytes = 65536;
 
         private static List<float[]>? cachedClicks;
         private static readonly object ClickLock = new object();
+        private static readonly Random PreviewRandom = new Random();
 
         // Returns true when the mixed output file was written; false means the caller should keep
         // using the original captured audio (nothing to mix, no samples, or an unrecoverable error).
         // replayClockOffset converts recorded key timestamps (DspToSongSeconds domain) into the
         // conductor song-position domain that startSongPosition and the rendered frames use.
-        public static bool MixIntoCapturedAudio(string capturedAudioPath, string outputAudioPath, double startSongPosition, double replayClockOffset, float pitch)
+        public static bool MixIntoCapturedAudio(string capturedAudioPath, string outputAudioPath, double startSongPosition, double replayClockOffset, float pitch, int volumePercent)
         {
             try
             {
@@ -63,7 +64,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
                     return false;
                 }
 
-                List<ClickPlacement> placements = BuildPlacements(replay, clicks, startSongPosition, replayClockOffset, pitch, sampleRate, frames);
+                List<ClickPlacement> placements = BuildPlacements(replay, clicks, startSongPosition, replayClockOffset, pitch, volumePercent, sampleRate, frames);
                 if (placements.Count == 0)
                 {
                     ChartRenderDiagnostics.Log("Keyboard sound: no key-down events landed inside the captured audio; skipping.");
@@ -147,6 +148,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
             double startSongPosition,
             double replayClockOffset,
             float pitch,
+            int volumePercent,
             int sampleRate,
             long frames)
         {
@@ -182,12 +184,37 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
                     continue;
                 }
 
-                float gain = BaseVolume * (0.8f + (float)random.NextDouble() * 0.4f);
+                float gain = BaseVolume * VolumeScale(volumePercent) * (0.8f + (float)random.NextDouble() * 0.4f);
                 placements.Add(new ClickPlacement(start, start + samples.Length, samples, gain));
             }
 
             placements.Sort((a, b) => a.StartFrame.CompareTo(b.StartFrame));
             return placements;
+        }
+
+        public static float VolumeScale(int volumePercent)
+        {
+            return Math.Max(0, Math.Min(100, volumePercent)) / 100f;
+        }
+
+        // Picks one built-in click sample for the Web UI audition button. Returns false when the
+        // resources are missing or failed to load.
+        public static bool TryGetRandomClick(out float[] samples, out int sampleRate)
+        {
+            sampleRate = SourceSampleRate;
+            samples = Array.Empty<float>();
+            List<float[]>? clicks = LoadClicks();
+            if (clicks == null || clicks.Count == 0)
+            {
+                return false;
+            }
+
+            lock (ClickLock)
+            {
+                samples = clicks[PreviewRandom.Next(clicks.Count)];
+            }
+
+            return samples.Length > 0;
         }
 
         private static List<float[]>? LoadClicks()

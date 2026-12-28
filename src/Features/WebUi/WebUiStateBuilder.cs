@@ -371,7 +371,8 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.WebUi
                 ["ReplayPlaybackEnabled"] = settings.ReplayPlaybackEnabled,
                 ["ReplayFilePath"] = settings.ReplayFilePath ?? string.Empty,
                 ["ReplayMode"] = settings.ReplayMode ?? "pure",
-                ["ReplayKeyboardSoundEnabled"] = settings.ReplayKeyboardSoundEnabled
+                ["ReplayKeyboardSoundEnabled"] = settings.ReplayKeyboardSoundEnabled,
+                ["ReplayKeyboardSoundVolume"] = settings.ReplayKeyboardSoundVolume
             };
         }
 

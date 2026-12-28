@@ -660,7 +660,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.ChartRendering
                 yield return RunBackground(() =>
                 {
                     mixedKeyboardAudio = ReplayKeyboardAudio.MixIntoCapturedAudio(
-                        muxAudioPath, keyboardAudioPath, renderStartSongPosition, renderReplayClockOffset, renderPitch);
+                        muxAudioPath, keyboardAudioPath, renderStartSongPosition, renderReplayClockOffset, renderPitch, settings.ReplayKeyboardSoundVolume);
                 }, encoder, result, deleteTempOnCancel: true, onDone: ok => backgroundOk = ok);
                 if (!backgroundOk)
                 {

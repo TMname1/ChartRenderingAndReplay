@@ -111,6 +111,7 @@ export function createMockState(): WebUiState {
     ReplayFilePath: "C:/Users/用户/Documents/ADOFAI Replays/示例_20261120_195037.replay",
     ReplayMode: "pure",
     ReplayKeyboardSoundEnabled: false,
+    ReplayKeyboardSoundVolume: 100,
   };
 
   const names = ["渲染输入保护", "谱面渲染"];

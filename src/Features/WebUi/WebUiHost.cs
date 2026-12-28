@@ -783,6 +783,19 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.WebUi
                         return StateResult();
                     }, context);
                     return;
+                case "/api/replay/test-key-sound":
+                    ExecuteOnMain(() =>
+                    {
+                        int volume = body.TryGetValue("volume", out object volumeValue)
+                            ? Mathf.Clamp(GetInt(volumeValue, Main.Settings.ReplayKeyboardSoundVolume), 0, 100)
+                            : Main.Settings.ReplayKeyboardSoundVolume;
+                        if (!Features.Replay.ReplayKeyboardSoundPreview.Play(volume, out string? error))
+                        {
+                            return new CommandResult(409, Error(error ?? "试听失败。"));
+                        }
+                        return StateResult();
+                    }, context);
+                    return;
                 default:
                     WriteJson(context, 404, Error("Unknown WebUI API route."));
                     return;
@@ -1150,6 +1163,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.WebUi
                     case "ReplayFilePath": settings.ReplayFilePath = GetString(change.Value, settings.ReplayFilePath); break;
                     case "ReplayMode": settings.ReplayMode = GetString(change.Value, settings.ReplayMode); break;
                     case "ReplayKeyboardSoundEnabled": settings.ReplayKeyboardSoundEnabled = GetBool(change.Value, settings.ReplayKeyboardSoundEnabled); break;
+                    case "ReplayKeyboardSoundVolume": settings.ReplayKeyboardSoundVolume = Mathf.Clamp(GetInt(change.Value, settings.ReplayKeyboardSoundVolume), 0, 100); break;
                 }
             }
 

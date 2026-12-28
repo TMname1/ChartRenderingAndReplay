@@ -1061,6 +1061,11 @@ function ReplayPage({ state, onSettings, locked, demo, onAction }: { state: WebU
     <Panel title="回放方式">
       <ChipSetting label="选择模式" value={renderMode ? "render" : "pure"} options={[["pure", "纯粹回放"], ["render", "用该回放渲染视频"]]} onChange={(value) => onSettings({ ReplayMode: value })} disabled={locked} />
       {renderMode ? <SettingSwitch label="键盘声音模拟" description="渲染视频时，根据回放按键在对应时刻加入随机变换的机械键盘下键音。" value={s.ReplayKeyboardSoundEnabled} onChange={(value) => onSettings({ ReplayKeyboardSoundEnabled: value })} disabled={locked} /> : null}
+      {renderMode ? <SettingSlider label="键盘声音大小" description="模拟键盘下键音的音量（百分比）。" value={s.ReplayKeyboardSoundVolume} min={0} max={100} step={5} suffix="%" onChange={(value) => onSettings({ ReplayKeyboardSoundVolume: value })} disabled={locked} /> : null}
+      {renderMode ? <div className="setting-row">
+        <div><strong>试听键盘声音</strong><span>随机播放一个按键下键音，按当前音量模拟渲染时的效果。</span></div>
+        <Button className="secondary-button" disabled={locked} onClick={() => { if (demo) { Message.success("演示状态：已播放试听音效。"); return; } void onAction("/api/replay/test-key-sound", { volume: s.ReplayKeyboardSoundVolume }, ""); }}>试听</Button>
+      </div> : null}
       {renderMode
         ? <InfoBlock text="按“输出 / 画质与编码”等页面的当前渲染设置输出视频，由回放按键驱动判定，渲染范围自动覆盖回放起点到终点；选中方块超出回放范围会禁止渲染。开始后到“渲染”页查看进度；回放结束（通关或失败）时自动收尾。" />
         : <InfoBlock text="不选方块时从回放起点开始；选中回放范围内的方块则从该方块开始，超出回放范围会禁止回放。也可以直接在编辑器里从回放起点正常播放，回放会自动接管按键。" />}
@@ -1473,6 +1478,40 @@ function SettingNumber({ label, value, min, max, step, suffix, onChange, disable
   };
 
   return <div className="setting-row"><div><strong>{label}</strong></div><div className="number-control"><input className="number-input" type="number" value={draft} min={min} max={max} step={step} disabled={disabled} onChange={(event) => setDraft(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /><span>{suffix}</span></div></div>;
+}
+
+function SettingSlider({ label, description, value, min, max, step, suffix, onChange, disabled }: { label: string; description?: string; value: number; min: number; max: number; step: number; suffix?: string; onChange: (value: number) => void; disabled?: boolean }) {
+  const [draft, setDraft] = React.useState(value);
+  const draftRef = React.useRef(value);
+
+  React.useEffect(() => {
+    setDraft(value);
+    draftRef.current = value;
+  }, [value]);
+
+  const commit = (next: number) => {
+    if (disabled) {
+      setDraft(value);
+      draftRef.current = value;
+      return;
+    }
+    const clamped = Math.max(min, Math.min(max, next));
+    setDraft(clamped);
+    draftRef.current = clamped;
+    if (clamped !== value) onChange(clamped);
+  };
+
+  return <div className="setting-row">
+    <div><strong>{label}</strong>{description ? <span>{description}</span> : null}</div>
+    <div className="slider-control">
+      <input className="range-slider" type="range" min={min} max={max} step={step} value={draft} disabled={disabled}
+        onChange={(event) => { const next = Number(event.target.value); draftRef.current = next; setDraft(next); }}
+        onPointerUp={() => commit(draftRef.current)}
+        onKeyUp={() => commit(draftRef.current)}
+        onBlur={() => commit(draftRef.current)} />
+      <span className="slider-value">{draft}{suffix ?? ""}</span>
+    </div>
+  </div>;
 }
 
 function SettingText({ label, value, onChange, disabled }: { label: string; value: string; onChange: (value: string) => void; disabled?: boolean }) {
