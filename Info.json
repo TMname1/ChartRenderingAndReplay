@@ -8,6 +8,6 @@
   "Requirements": [],
   "AssemblyName": "ADOFAI.EditorTweaks.ChartRendering.Replay.dll",
   "EntryMethod": "ADOFAI.EditorTweaks.ChartRendering.Main.Load",
-  "HomePage": "",
-  "Repository": ""
+  "HomePage": "https://github.com/TMname1/ChartRenderingAndReplay",
+  "Repository": "https://github.com/TMname1/ChartRenderingAndReplay"
 }
