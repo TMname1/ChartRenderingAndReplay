@@ -9,5 +9,5 @@
   "AssemblyName": "ADOFAI.EditorTweaks.ChartRendering.Replay.dll",
   "EntryMethod": "ADOFAI.EditorTweaks.ChartRendering.Main.Load",
   "HomePage": "https://github.com/TMname1/ChartRenderingAndReplay",
-  "Repository": "https://raw.githubusercontent.com/TMname1/ChartRenderingAndReplay/main/repository.json"
+  "Repository": "https://cdn.jsdelivr.net/gh/TMname1/ChartRenderingAndReplay@main/repository.json"
 }
