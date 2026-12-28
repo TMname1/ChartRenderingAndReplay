@@ -370,7 +370,8 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.WebUi
                 ["ReplaySaveSkipOnFail"] = settings.ReplaySaveSkipOnFail,
                 ["ReplayPlaybackEnabled"] = settings.ReplayPlaybackEnabled,
                 ["ReplayFilePath"] = settings.ReplayFilePath ?? string.Empty,
-                ["ReplayMode"] = settings.ReplayMode ?? "pure"
+                ["ReplayMode"] = settings.ReplayMode ?? "pure",
+                ["ReplayKeyboardSoundEnabled"] = settings.ReplayKeyboardSoundEnabled
             };
         }
 

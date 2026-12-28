@@ -70,6 +70,8 @@ export interface SettingsState {
   ReplayFilePath: string;
   // "pure" (play in editor) or "render" (render a video driven by the replay).
   ReplayMode: string;
+  // Replay-render only: mix a simulated keyboard key-down click into the rendered audio.
+  ReplayKeyboardSoundEnabled: boolean;
 }
 
 export interface RenderProgress {

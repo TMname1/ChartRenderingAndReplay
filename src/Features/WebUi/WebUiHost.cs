@@ -1149,6 +1149,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.WebUi
                     case "ReplayPlaybackEnabled": settings.ReplayPlaybackEnabled = GetBool(change.Value, settings.ReplayPlaybackEnabled); break;
                     case "ReplayFilePath": settings.ReplayFilePath = GetString(change.Value, settings.ReplayFilePath); break;
                     case "ReplayMode": settings.ReplayMode = GetString(change.Value, settings.ReplayMode); break;
+                    case "ReplayKeyboardSoundEnabled": settings.ReplayKeyboardSoundEnabled = GetBool(change.Value, settings.ReplayKeyboardSoundEnabled); break;
                 }
             }
 

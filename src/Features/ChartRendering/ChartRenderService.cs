@@ -528,6 +528,8 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.ChartRendering
                     Main.Settings == null ? null : Main.Settings.ChartRenderGameViewBackend),
                 ChartRenderDiagnosticMode = Main.Settings != null && Main.Settings.ChartRenderDiagnosticMode,
                 // A per-PC choice like the diagnostic mode, not part of the public render request.
+                ReplayKeyboardSoundEnabled = Main.Settings != null && Main.Settings.ReplayKeyboardSoundEnabled,
+                // A per-PC choice like the diagnostic mode, not part of the public render request.
                 ChartRenderHardwareRateMode = Main.Settings?.ChartRenderHardwareRateMode ?? ChartRenderHardwareFallback.ModeAuto,
                 ChartRenderPreviewMode = ToInternal(request.PreviewMode),
                 ChartRenderAudioFormat = ToInternal(request.AudioFormat),

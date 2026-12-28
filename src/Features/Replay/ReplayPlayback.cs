@@ -23,12 +23,29 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
                 + conductor.addoffset;
         }
 
+        // Recorded key timestamps use DspToSongSeconds, whose zero point is shifted from the
+        // conductor song position that drives the planet's angle (conductor.songposition_minusi)
+        // and the render's forced visual clock by this constant. Pure playback compares two
+        // DspToSongSeconds values so the shift cancels; the render must add it back when it
+        // compares key timestamps against the visual clock, or every press lands late.
+        public static double ReplayClockOffset(scrConductor conductor)
+        {
+            return conductor.addoffset - conductor.adjustedCountdownTicks * conductor.crotchetAtStart;
+        }
+
         // While rendering, AETC forces the conductor clock to video time; scheduling against it
-        // makes replay input land on the exact rendered frame.
-        public static double SongSeconds =>
-            ChartRenderVisualClock.TryGetSongPosition(out double forced)
-                ? forced
-                : DspToSongSeconds(scrConductor.instance.dspTime);
+        // makes replay input land on the exact rendered frame. The forced clock is in conductor
+        // song-position units, so shift it into the replay timestamp domain first.
+        public static double SongSeconds
+        {
+            get
+            {
+                scrConductor conductor = scrConductor.instance;
+                return ChartRenderVisualClock.TryGetSongPosition(out double forced)
+                    ? forced + ReplayClockOffset(conductor)
+                    : DspToSongSeconds(conductor.dspTime);
+            }
+        }
     }
 
     internal static class ReplayPlayback

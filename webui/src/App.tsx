@@ -1060,6 +1060,7 @@ function ReplayPage({ state, onSettings, locked, demo, onAction }: { state: WebU
     </Panel>
     <Panel title="回放方式">
       <ChipSetting label="选择模式" value={renderMode ? "render" : "pure"} options={[["pure", "纯粹回放"], ["render", "用该回放渲染视频"]]} onChange={(value) => onSettings({ ReplayMode: value })} disabled={locked} />
+      {renderMode ? <SettingSwitch label="键盘声音模拟" description="渲染视频时，根据回放按键在对应时刻加入随机变换的机械键盘下键音。" value={s.ReplayKeyboardSoundEnabled} onChange={(value) => onSettings({ ReplayKeyboardSoundEnabled: value })} disabled={locked} /> : null}
       {renderMode
         ? <InfoBlock text="按“输出 / 画质与编码”等页面的当前渲染设置输出视频，由回放按键驱动判定，渲染范围自动覆盖回放起点到终点；选中方块超出回放范围会禁止渲染。开始后到“渲染”页查看进度；回放结束（通关或失败）时自动收尾。" />
         : <InfoBlock text="不选方块时从回放起点开始；选中回放范围内的方块则从该方块开始，超出回放范围会禁止回放。也可以直接在编辑器里从回放起点正常播放，回放会自动接管按键。" />}
