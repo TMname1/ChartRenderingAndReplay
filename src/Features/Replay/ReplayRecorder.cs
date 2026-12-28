@@ -19,6 +19,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
 
         private static ReplayFile? lastFinished;
         private static bool failOccurred;
+        private static string failReason = string.Empty;
         private static bool endedByPortal;
         private static double? pendingErrorMeter;
         private static int lastFloorForKey;
@@ -58,6 +59,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
             };
 
             failOccurred = false;
+            failReason = string.Empty;
             endedByPortal = false;
             pendingErrorMeter = null;
             lastFloorForKey = floorId;
@@ -150,11 +152,6 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
                 return;
             }
 
-            if (margin == HitMargin.FailMiss || margin == HitMargin.FailOverload)
-            {
-                failOccurred = true;
-            }
-
             scrController controller = scrController.instance;
             if (controller.playerOne.midspinInfiniteMargin)
             {
@@ -180,11 +177,20 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
             pendingErrorMeter = null;
         }
 
-        public static void MarkFailOccurred()
+        // Only called while a no-fail run hits something that would have killed the player without
+        // no-fail (missed floor, hold fail, fail-bar overload, hitbox, ...). With no-fail off the
+        // "skip on fail" auto-save filter must have no effect, so nothing else marks this.
+        public static void MarkFailOccurred(string reason)
         {
-            if (Current != null)
+            if (Current == null)
+            {
+                return;
+            }
+            if (!failOccurred)
             {
                 failOccurred = true;
+                failReason = reason;
+                Main.Log($"[Replay] No-fail run recorded a fatal error ({reason}).");
             }
         }
 
@@ -276,12 +282,16 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
             }
 
             endedByPortal = reason == ReplayEndReason.Portal;
+            replay.meta.endedByPortal = endedByPortal;
             lastFinished = replay;
             CaptureRunStats(replay);
 
             Settings settings = Main.Settings;
             bool fullClear = replay.meta.startingFloorId == 0 && endedByPortal;
-            bool strict = replay.meta.hitMarginLimit != (int)HitMarginLimit.None;
+            // The "strict" filter means the game's difficulty selector (Lenient / Normal / Strict),
+            // not the hit-margin limit (None / PerfectsOnly / PurePerfectOnly), and it does not
+            // depend on the accuracy of the run.
+            bool strict = replay.meta.difficulty == (int)Difficulty.Strict;
 
             if (settings.ReplaySaveOnlyFullClear && !fullClear)
             {
@@ -290,12 +300,12 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
             }
             if (settings.ReplaySaveOnlyStrict && !strict)
             {
-                Main.Log("[Replay] Auto-save skipped: judgment limit is off.");
+                Main.Log($"[Replay] Auto-save skipped: difficulty {replay.meta.difficulty} is not Strict.");
                 return;
             }
             if (settings.ReplaySaveSkipOnFail && failOccurred)
             {
-                Main.Log("[Replay] Auto-save skipped: a fail condition occurred.");
+                Main.Log($"[Replay] Auto-save skipped: no-fail run had a would-be-fatal error ({failReason}).");
                 return;
             }
 

@@ -89,9 +89,15 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
                 return "已有渲染任务在进行中。";
             }
 
-            // The replay timeline is anchored to its own start floor, so the render must cover the
-            // replay span; the conductor reports absolute song position at any start floor.
-            int endFloor = Math.Min(replay.meta.endingFloorId, editor.floors.Count - 1);
+            // A cleared replay ends on the winning press: that press departs endingFloorId (the
+            // last regular tile) and lands on the portal floor one step later. The render range
+            // end check stops on ARRIVAL at EndFloor, so it must include the portal floor or the
+            // final press is never played and the run dies on the last tile.
+            int portalFloor = editor.floors.Count - 1;
+            bool endsAtPortal = EndsAtPortal(replay, editor);
+            int endFloor = endsAtPortal
+                ? portalFloor
+                : Math.Min(replay.meta.endingFloorId, portalFloor);
             if (endFloor <= startFloor)
             {
                 endFloor = startFloor + 1;
@@ -104,7 +110,11 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
             ChartRenderRequest request = ChartRenderApi.CreateRequestFromCurrentSettings();
             request.PlaybackMode = ChartRenderPlaybackMode.RestartWithoutAutoPlay;
             request.ShowBuiltInProgressUi = true;
-            request.Range = ChartRenderRangeRequest.Floors(startFloor, endFloor);
+            // A replay from the first floor to the portal is a full clear: render it as a whole
+            // level so completion waits for the win state and keeps the normal completion tail.
+            request.Range = endsAtPortal && startFloor == 0
+                ? ChartRenderRangeRequest.WholeLevel()
+                : ChartRenderRangeRequest.Floors(startFloor, endFloor);
 
             ChartRenderStartResult result = ChartRenderApi.Start(request);
             if (!result.Success || result.Task == null)
@@ -115,6 +125,40 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
             ReplayPlayback.RenderTask = result.Task;
             Main.Log("[Replay] Render-with-replay task started.");
             return null;
+        }
+
+        // True when the recording ended by clearing the level (landing on the portal).
+        private static bool EndsAtPortal(ReplayFile replay, scnEditor editor)
+        {
+            if (replay.meta.endedByPortal)
+            {
+                return true;
+            }
+
+            // Files recorded before endedByPortal existed: a portal clear ends with the winning
+            // key-down on the last regular tile (no matching key-up, because recording stops as
+            // soon as the portal is reached).
+            int floorCount = editor.floors == null ? 0 : editor.floors.Count;
+            if (floorCount < 2 || replay.keys.Count == 0)
+            {
+                return false;
+            }
+            int lastRegularFloor = floorCount - 2;
+            if (replay.meta.endingFloorId < lastRegularFloor)
+            {
+                return false;
+            }
+            ReplayKeyEvent last = replay.keys[replay.keys.Count - 1];
+            if (last.up)
+            {
+                return false;
+            }
+            int floor = replay.meta.startingFloorId;
+            foreach (ReplayKeyEvent key in replay.keys)
+            {
+                floor += key.df;
+            }
+            return floor >= lastRegularFloor;
         }
 
         // Picks the floor to start from: the selected floor when it lies inside the replay range,

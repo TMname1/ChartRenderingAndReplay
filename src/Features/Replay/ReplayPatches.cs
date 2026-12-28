@@ -89,10 +89,6 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
                     return;
                 }
 
-                // Mark even in no-fail mode: the "skip on fail" auto-save filter must see deaths
-                // that no-fail turned into survivable misses.
-                ReplayRecorder.MarkFailOccurred();
-
                 if (!hitbox && (
                     RDC.auto
                     || (__instance.currFloor.nextfloor != null && __instance.currFloor.nextfloor.auto && !RDC.useOldAuto)
@@ -105,6 +101,51 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
 
                 ReplayRecorder.EndRecording(ReplayEndReason.Death);
                 ReplayPlayback.EndPlaying();
+            }
+        }
+
+        // In no-fail mode the game swallows every would-be death inside scrPlayer.Die (overload,
+        // missed floor, hold fail, hitbox, ...). Mark the run when Die is reached with no-fail on
+        // and the same call would actually have killed the player with no-fail off. The "skip on
+        // fail" auto-save filter uses this; with no-fail off nothing is marked, so the filter has
+        // no effect.
+        [HarmonyPatch(typeof(scrPlayer), nameof(scrPlayer.Die))]
+        internal static class PlayerDiePatch
+        {
+            private static void Prefix(scrPlayer __instance, bool overload, bool hitbox)
+            {
+                if (!ReplayRecorder.IsRecording)
+                {
+                    return;
+                }
+                scrController controller = scrController.instance;
+                if (controller == null || !controller.noFail)
+                {
+                    return;
+                }
+
+                // scrPlayer.Die checks these before letting the hit kill the player; the same
+                // checks keep a no-fail error from counting as fatal.
+                if (!hitbox)
+                {
+                    scrFloor? floor = __instance.currFloor;
+                    if (floor != null)
+                    {
+                        bool nextAuto = floor.nextfloor != null && floor.nextfloor.auto;
+                        int lives = scrLivesCounter.instance?.lives ?? 0;
+                        if (((__instance.auto || nextAuto) && !RDC.useOldAuto)
+                            || (RDC.debug && !overload)
+                            || (!controller.gameworld && !floor.freeroam)
+                            || (floor.isSafe && GCS.hitMarginLimit == HitMarginLimit.None)
+                            || __instance.missCooldownActive
+                            || lives > 0)
+                        {
+                            return;
+                        }
+                    }
+                }
+
+                ReplayRecorder.MarkFailOccurred(hitbox ? "hitbox" : overload ? "overload" : "miss");
             }
         }
 

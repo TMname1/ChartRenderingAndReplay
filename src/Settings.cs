@@ -89,6 +89,9 @@ namespace ADOFAI.EditorTweaks.ChartRendering
         public bool ReplayRecordEnabled;
         public string ReplaySaveDirectory = string.Empty;
         // Auto-save filters (AND-combined; none checked = always save). Manual save ignores them.
+        // ReplaySaveOnlyStrict = game difficulty is Strict (not hit-margin limit).
+        // ReplaySaveSkipOnFail = only affects no-fail runs: skip when an error that would have been
+        // fatal without no-fail occurred; has no effect when no-fail is off.
         public bool ReplaySaveOnlyFullClear;
         public bool ReplaySaveOnlyStrict;
         public bool ReplaySaveSkipOnFail;

@@ -36,6 +36,10 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
         public string modVersion = string.Empty;
         public string recordedAt = string.Empty;
         public bool noFail;
+        // True when the recording ended by landing on the level portal (a full/cleared run). The
+        // winning press happens on the last regular tile (endingFloorId) and lands on the portal
+        // floor one step later; render ranges must include that floor or the final press is lost.
+        public bool endedByPortal;
         public int holdBehavior;
         public int hitMarginLimit;
         public double calibrationMs;
@@ -115,6 +119,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
             sb.Append(",\"modVersion\":"); WriteString(sb, m.modVersion);
             sb.Append(",\"recordedAt\":"); WriteString(sb, m.recordedAt);
             sb.Append(",\"noFail\":").Append(m.noFail ? "true" : "false");
+            sb.Append(",\"endedByPortal\":").Append(m.endedByPortal ? "true" : "false");
             sb.Append(",\"holdBehavior\":").Append(m.holdBehavior.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"hitMarginLimit\":").Append(m.hitMarginLimit.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"calibrationMs\":").Append(m.calibrationMs.ToString("R", CultureInfo.InvariantCulture));
@@ -244,6 +249,7 @@ namespace ADOFAI.EditorTweaks.ChartRendering.Features.Replay
             meta.modVersion = GetString(m, "modVersion");
             meta.recordedAt = GetString(m, "recordedAt");
             meta.noFail = GetBool(m, "noFail");
+            meta.endedByPortal = GetBool(m, "endedByPortal");
             meta.holdBehavior = GetInt(m, "holdBehavior");
             meta.hitMarginLimit = GetInt(m, "hitMarginLimit");
             meta.calibrationMs = GetDouble(m, "calibrationMs");

@@ -25,18 +25,42 @@ if not exist "out\Info.json" (
   goto fail
 )
 
-for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-Content -Raw -Encoding UTF8 -LiteralPath 'out\Info.json' | ConvertFrom-Json).Id"`) do set "MOD_ID=%%i"
-for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-Content -Raw -Encoding UTF8 -LiteralPath 'out\Info.json' | ConvertFrom-Json).Version"`) do set "DEFAULT_VERSION=%%i"
-
+for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-Content -Raw -Encoding UTF8 -LiteralPath 'Info.json' | ConvertFrom-Json).Id"`) do set "MOD_ID=%%i"
+for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-Content -Raw -Encoding UTF8 -LiteralPath 'Info.json' | ConvertFrom-Json).Version"`) do set "CURRENT_VERSION=%%i"
 if "%MOD_ID%"=="" set "MOD_ID=ADOFAI.EditorTweaks.ChartRendering.Replay"
+if "%CURRENT_VERSION%"=="" set "CURRENT_VERSION=0.0.0"
 
 echo.
-set /p "VERSION=Release version [%DEFAULT_VERSION%]: "
-if "%VERSION%"=="" set "VERSION=%DEFAULT_VERSION%"
+set /p "VERSION=Release version [%CURRENT_VERSION%]: "
+if "%VERSION%"=="" set "VERSION=%CURRENT_VERSION%"
 if /i "%VERSION:~0,1%"=="v" set "VERSION=%VERSION:~1%"
 if "%VERSION%"=="" (
   echo Version cannot be empty.
   goto fail
+)
+
+rem Keep Info.json's version in sync with the release version. When it differs, commit
+rem the bump and push it before publishing the release.
+if "%VERSION%"=="%CURRENT_VERSION%" goto version_ready
+
+echo.
+echo Info.json version is %CURRENT_VERSION%; updating to %VERSION%, committing and pushing...
+powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\UpdateInfoVersion.ps1" -InfoPath "Info.json" -Version "%VERSION%"
+if errorlevel 1 goto fail
+git add -- "Info.json"
+if errorlevel 1 goto fail
+git commit -m "Release version %VERSION%" -- "Info.json"
+if errorlevel 1 goto fail
+git push
+if errorlevel 1 goto fail
+
+:version_ready
+rem The release zip is built from out\; make sure its Info.json also carries this version.
+set "OUT_VERSION="
+for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-Content -Raw -Encoding UTF8 -LiteralPath 'out\Info.json' | ConvertFrom-Json).Version"`) do set "OUT_VERSION=%%i"
+if not "%OUT_VERSION%"=="%VERSION%" (
+  powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\UpdateInfoVersion.ps1" -InfoPath "out\Info.json" -Version "%VERSION%"
+  if errorlevel 1 goto fail
 )
 
 rem Drop the common ADOFAI.EditorTweaks. prefix from the release asset name.

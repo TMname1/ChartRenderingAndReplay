@@ -1001,8 +1001,8 @@ function RecordPage({ state, onSettings, locked, demo, onAction }: { state: WebU
     </Panel>
     <Panel title="自动保存条件" hint="游玩结束（通关 / 失败 / 退出）时按这些条件决定是否自动保存。">
       <SettingSwitch label="只有完整通关才保存" description="从第 1 格开始并到达终点才算完整通关；中途开始或失败退出不自动保存。" value={s.ReplaySaveOnlyFullClear} onChange={(value) => onSettings({ ReplaySaveOnlyFullClear: value })} disabled={locked} />
-      <SettingSwitch label="只有严格模式判定才保存" description="游戏开启了判定限制（严格 / 仅 Perfect 等）时才保存。" value={s.ReplaySaveOnlyStrict} onChange={(value) => onSettings({ ReplaySaveOnlyStrict: value })} disabled={locked} />
-      <SettingSwitch label="产生过失败条件就不保存" description="即使开了不死模式然后“通关”，只要出现过失误、按太快等失败判定，也不自动保存。" value={s.ReplaySaveSkipOnFail} onChange={(value) => onSettings({ ReplaySaveSkipOnFail: value })} disabled={locked} />
+      <SettingSwitch label="只有严格难度才保存" description="游戏难度设为「严格」时才保存；「宽松」「标准」不保存。与「判定限制」（仅完美等）无关，也不要求成绩完美。" value={s.ReplaySaveOnlyStrict} onChange={(value) => onSettings({ ReplaySaveOnlyStrict: value })} disabled={locked} />
+      <SettingSwitch label="产生过失败条件就不保存" description="仅在不死模式开启时生效：只要出现过在没开不死模式时会死亡的失误（漏按、过载、长按失败等），通关后也不自动保存；没开不死模式时本选项无作用。" value={s.ReplaySaveSkipOnFail} onChange={(value) => onSettings({ ReplaySaveSkipOnFail: value })} disabled={locked} />
       <InfoBlock text="勾选多个条件时须全部满足才自动保存；一个都不勾选则每次都保存。手动保存不受这些条件限制。" />
     </Panel>
     <Panel title="手动保存">
