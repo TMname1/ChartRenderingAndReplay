@@ -33,7 +33,7 @@ if ([string]::IsNullOrWhiteSpace($version)) {
     throw "Info.json Version is empty."
 }
 
-$packageName = "$id-$version"
+$packageName = ($id -replace '^ADOFAI\.EditorTweaks\.', '') + "-$version"
 $stageDirectory = Join-Path $BuildDirectory $packageName
 $zipPath = Join-Path $BuildDirectory "$packageName.zip"
 

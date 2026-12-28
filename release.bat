@@ -39,7 +39,10 @@ if "%VERSION%"=="" (
   goto fail
 )
 
-set "ZIP=Build\%MOD_ID%-%VERSION%.zip"
+rem Drop the common ADOFAI.EditorTweaks. prefix from the release asset name.
+set "PACKAGE_NAME=%MOD_ID:ADOFAI.EditorTweaks.=%"
+if "%PACKAGE_NAME%"=="" set "PACKAGE_NAME=%MOD_ID%"
+set "ZIP=Build\%PACKAGE_NAME%-%VERSION%.zip"
 if not exist "Build" mkdir "Build"
 
 echo.
