@@ -27,8 +27,11 @@ if not exist "out\Info.json" (
 
 for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-Content -Raw -Encoding UTF8 -LiteralPath 'Info.json' | ConvertFrom-Json).Id"`) do set "MOD_ID=%%i"
 for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-Content -Raw -Encoding UTF8 -LiteralPath 'Info.json' | ConvertFrom-Json).Version"`) do set "CURRENT_VERSION=%%i"
+for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-Content -Raw -Encoding UTF8 -LiteralPath 'Info.json' | ConvertFrom-Json).HomePage"`) do set "HOMEPAGE=%%i"
 if "%MOD_ID%"=="" set "MOD_ID=ADOFAI.EditorTweaks.ChartRendering.Replay"
 if "%CURRENT_VERSION%"=="" set "CURRENT_VERSION=0.0.0"
+if "%HOMEPAGE%"=="" set "HOMEPAGE=https://github.com/TMname1/ChartRenderingAndReplay"
+if "%HOMEPAGE:~-1%"=="/" set "HOMEPAGE=%HOMEPAGE:~0,-1%"
 
 echo.
 set /p "VERSION=Release version [%CURRENT_VERSION%]: "
@@ -39,17 +42,30 @@ if "%VERSION%"=="" (
   goto fail
 )
 
-rem Keep Info.json's version in sync with the release version. When it differs, commit
-rem the bump and push it before publishing the release.
-if "%VERSION%"=="%CURRENT_VERSION%" goto version_ready
+rem Keep Info.json (and the Unity Mod Manager update feed) in sync with the release
+rem version. When anything differs, commit and push it before publishing the release.
+set "PACKAGE_NAME=%MOD_ID:ADOFAI.EditorTweaks.=%"
+if "%PACKAGE_NAME%"=="" set "PACKAGE_NAME=%MOD_ID%"
+set "ZIP=Build\%PACKAGE_NAME%-%VERSION%.zip"
+set "DOWNLOAD_URL=%HOMEPAGE%/releases/download/%VERSION%/%PACKAGE_NAME%-%VERSION%.zip"
 
-echo.
-echo Info.json version is %CURRENT_VERSION%; updating to %VERSION%, committing and pushing...
+if "%VERSION%"=="%CURRENT_VERSION%" goto update_repository
 powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\UpdateInfoVersion.ps1" -InfoPath "Info.json" -Version "%VERSION%"
 if errorlevel 1 goto fail
-git add -- "Info.json"
+
+:update_repository
+powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\UpdateUmmRepository.ps1" -Path "repository.json" -Id "%MOD_ID%" -Version "%VERSION%" -DownloadUrl "%DOWNLOAD_URL%"
 if errorlevel 1 goto fail
-git commit -m "Release version %VERSION%" -- "Info.json"
+
+set "NEED_COMMIT="
+for /f "delims=" %%i in ('git status --porcelain -- Info.json repository.json 2^>nul') do set "NEED_COMMIT=1"
+if not defined NEED_COMMIT goto version_ready
+
+echo.
+echo Release metadata changed; committing and pushing...
+git add -- Info.json repository.json
+if errorlevel 1 goto fail
+git commit -m "Release version %VERSION%" -- Info.json repository.json
 if errorlevel 1 goto fail
 git push
 if errorlevel 1 goto fail
@@ -63,10 +79,6 @@ if not "%OUT_VERSION%"=="%VERSION%" (
   if errorlevel 1 goto fail
 )
 
-rem Drop the common ADOFAI.EditorTweaks. prefix from the release asset name.
-set "PACKAGE_NAME=%MOD_ID:ADOFAI.EditorTweaks.=%"
-if "%PACKAGE_NAME%"=="" set "PACKAGE_NAME=%MOD_ID%"
-set "ZIP=Build\%PACKAGE_NAME%-%VERSION%.zip"
 if not exist "Build" mkdir "Build"
 
 echo.
