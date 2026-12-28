@@ -58,7 +58,7 @@ if not errorlevel 1 (
 
 echo.
 echo Publishing GitHub Release %VERSION% ...
-"%GH%" release create "%VERSION%" "%ZIP%" --target main --title "%MOD_ID% %VERSION%" --generate-notes
+"%GH%" release create "%VERSION%" "%ZIP%" --target main --title "%PACKAGE_NAME% %VERSION%" --generate-notes
 if errorlevel 1 goto fail
 
 echo.
